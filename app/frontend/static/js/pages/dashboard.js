@@ -19,7 +19,7 @@
     const [summary, charts, topRisk] = await Promise.all([
       API.request("/api/dashboard/summary"),
       API.request("/api/dashboard/charts"),
-      API.request("/api/dashboard/high-risk?limit=10"),
+      API.request("/api/dashboard/high-risk?limit=5"),
     ]);
 
     const warn = document.getElementById("modelWarning");
@@ -36,24 +36,21 @@
       warn.hidden = true;
     }
 
-    cards.innerHTML =
-      statCard(summary.total_students, "إجمالي الطلاب", "المسجّلون في النظام") +
-      statCard(summary.low, "خطورة منخفضة", "لا يحتاجون تدخلًا عاجلًا", "low") +
-      statCard(summary.medium, "خطورة متوسطة", "يحتاجون متابعة دورية", "medium") +
-      statCard(summary.high, "خطورة مرتفعة", "يحتاجون تدخلًا فوريًا", "high") +
-      statCard(summary.at_risk_percentage + "%", "نسبة الطلاب المعرّضين للخطر", "من الطلاب الذين تم تقييمهم") +
-      statCard(API.num(summary.avg_gpa), "متوسط المعدل التراكمي", "من 4.0") +
-      statCard(summary.avg_attendance + "%", "متوسط نسبة الحضور", summary.low_attendance_count + " طالبًا دون 75%") +
-      statCard(summary.avg_lms_logins, "متوسط التفاعل الإلكتروني", "دخول أسبوعي لمنصة التعلم");
-
-    /* الرسوم */
+    const total = summary.total_students;
+    const percent = value => total ? (100 * value / total).toFixed(1) + "%" : "0%";
+    cards.innerHTML = statCard(total.toLocaleString("en-US"), "إجمالي الطلاب", "طالب مسجّل", "total") +
+      statCard(summary.low.toLocaleString("en-US"), "حالة مستقرة", percent(summary.low), "low") +
+      statCard(summary.medium.toLocaleString("en-US"), "إنذار متوسط", percent(summary.medium), "medium") +
+      statCard(summary.high.toLocaleString("en-US"), "في خطر مرتفع", percent(summary.high), "high");
+    alerts(document.getElementById("dashAlerts"),summary);
     const risk = charts.risk_distribution;
-    const colorMap = { low: "#1a7f6b", medium: "#b7791f", high: "#b83227", unknown: "#a9b3c0" };
-    Charts.doughnut("chartRisk",
-      risk.map(function (r) { return r.label; }),
-      risk.map(function (r) { return r.count; }),
-      risk.map(function (r) { return colorMap[r.key] || "#a9b3c0"; }));
-
+    const colors = {low:"#22bc6b",medium:"#efa92c",high:"#e24750",unknown:"#8393a3"};
+    Charts.render("chartRisk",{type:"doughnut",data:{labels:risk.map(r=>r.label),datasets:[{data:risk.map(r=>r.count),backgroundColor:risk.map(r=>colors[r.key] || colors.unknown),borderWidth:0}]},
+      options:{cutout:"72%",plugins:{legend:{display:false}}},plugins:[{id:"total",afterDraw(c){const area=c.chartArea; const ctx=c.ctx;ctx.save();ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="bold 20px Tahoma";ctx.fillText(total.toLocaleString("en-US"),(area.left+area.right)/2,(area.top+area.bottom)/2);ctx.restore();}}]});
+    document.getElementById("riskLegend").innerHTML=risk.map(r=>'<div><i style="background:'+ (colors[r.key]||colors.unknown) +'"></i>'+API.escapeHtml(r.label)+' '+percent(r.count)+'</div>').join("");
+    const majors=charts.by_major;
+    Charts.render("chartPerformance",{type:"line",data:{labels:majors.map(m=>m.label),datasets:[{label:"متوسط المعدل من 4",data:majors.map(m=>m.avg_gpa),borderColor:"#f2c561",pointBackgroundColor:"#fff4c5",backgroundColor:"rgba(221,173,66,.23)",fill:true,tension:.22}]},
+      options:{plugins:{legend:{display:false}},scales:{y:{min:0,max:4,ticks:{color:"#c6d4dd"},grid:{color:"#223c53"}},x:{ticks:{color:"#c6d4dd",maxRotation:15},grid:{color:"#183248"}}}}});
     Charts.groupedBar("chartMajor",
       charts.by_major.map(function (m) { return m.label; }),
       [
@@ -134,5 +131,14 @@
     }
   }
 
-  global.PageDashboard = { load: load, progress: progress, runAll: runAll };
+  function alerts(node,s) {
+    const rows=[["high",s.high,"طالبًا في مستوى الخطر المرتفع","students"],["medium",s.low_attendance_count,"طالبًا يقل حضورهم عن ٧٥٪","students"],["medium",s.low_gpa_count,"طالبًا بمعدل أقل من ٢","reports"],["total",s.not_evaluated,"طالبًا بانتظار التقييم","predict"]];
+    node.replaceChildren();
+    rows.forEach(([tone,n,label,page])=>{
+      const button=document.createElement("button");button.className="signal tone-"+tone;
+      button.textContent=n.toLocaleString("en-US")+" "+label;
+      button.onclick=()=>navigate(page);node.appendChild(button);
+    });
+  }
+  global.PageDashboard = { alerts:alerts, load: load, progress: progress, runAll: runAll };
 })(window);
