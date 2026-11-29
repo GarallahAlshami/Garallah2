@@ -529,12 +529,12 @@ th.sortable.active .sort-ind { color: var(--navy-700); }
 @font-face { font-family: AcademicArabic; src: url("../fonts/Arabic-Regular.ttf") format("truetype"); font-display: swap; }
 :root {
   --font: AcademicArabic, Tahoma, sans-serif;
-  --navy-900: #143c38; --navy-800: #164b43; --navy-700: #12695a;
-  --navy-500: #378872; --navy-100: #e1f2ea; --navy-050: #f1f7f4;
-  --bg: #f4f7f4; --line: #d7e3db;
+  --navy-900: #132439; --navy-800: #203856; --navy-700: #2e4e73;
+  --navy-500: #537294; --navy-100: #e7edf5; --navy-050: #f3f5f9;
+  --bg: #f6f5f1; --line: #dedccf;
 }
 .quick-links { display: flex; flex-wrap: wrap; gap: .65rem; margin: 0 0 1.25rem; }
-.sidebar-head,.login-brand { background: linear-gradient(135deg,#123e39,#1c6556); }
+.sidebar-head,.login-brand { background: linear-gradient(135deg,#12253e,#2c4668); }
 #page-dashboard .page-head { padding-inline-start: 1rem; border-inline-start: 4px solid #ba9152; }
 :focus-visible { outline: 3px solid #996c22; outline-offset: 3px; }
 @media(max-width:720px) {
