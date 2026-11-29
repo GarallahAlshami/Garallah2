@@ -1,0 +1,74 @@
+name: Windows installer and Android APK
+on:
+  push:
+    branches: [desktop-mobile-installers]
+    paths: ['.github/workflows/build-installers.yml']
+  pull_request:
+    branches: [early-warning-fastapi]
+    paths: ['desktop/**', 'mobile/**', '.github/workflows/build-installers.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2022
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.10'
+          architecture: x64
+      - name: Prepare embedded runtime
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force stage/python,stage/database | Out-Null
+          Invoke-WebRequest https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip -OutFile "$env:RUNNER_TEMP/runtime.zip"
+          Expand-Archive "$env:RUNNER_TEMP/runtime.zip" stage/python
+          @("python312.zip", ".", "..", "Lib/site-packages", "import site") | Set-Content -Encoding ascii stage/python/python312._pth
+          Get-Content requirements.txt | Where-Object { $_ -notmatch '^streamlit' } | Set-Content -Encoding utf8 runtime-requirements.txt
+          python -m pip install --only-binary=:all: --target stage/python/Lib/site-packages -r runtime-requirements.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($name in @("app","assets","data","models","reports")) {
+            if (Test-Path $name) { Copy-Item -Recurse $name stage/ }
+          }
+          Copy-Item desktop/start.py,desktop/prepare.py stage/
+          Copy-Item -Recurse scripts stage/
+          Set-Location stage
+          if (!(Test-Path data/students_dataset.csv)) {
+            ./python/python.exe scripts/generate_dataset.py
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          ./python/python.exe -m app.ml.train
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./python/python.exe prepare.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Remove-Item prepare.py
+      - name: Compile setup
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" desktop/windows.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-Setup-x64
+          path: dist/AcademicEWS-Setup-x64.exe
+          if-no-files-found: error
+  android:
+    needs: windows
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: gradle -p mobile assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AcademicEWS-Android
+          path: mobile/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
