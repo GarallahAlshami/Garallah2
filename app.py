@@ -1,6 +1,7 @@
 import numpy as np
 import pandas as pd
 import streamlit as st
+from academic_theme import CREDIT, board, header
 import matplotlib.pyplot as plt
 import shap
 from sklearn.model_selection import train_test_split
@@ -68,30 +69,13 @@ def scored(data):
     out['risk_level'] = pd.cut(p,[0,.4,.7,1],labels=['منخفض','متوسط','مرتفع'],include_lowest=True)
     return out
 
-st.sidebar.title('🎓 نظام الإنذار المبكر')
+header()
+st.sidebar.title('جامعة صنعاء')
 page = st.sidebar.radio('القائمة',['لوحة التحكم','تقييم طالب','تحليل الدفعة','تفسير SHAP','تقييم النماذج','حول النظام'])
 st.sidebar.info('البيانات صناعية Demo. لا تستخدم النتائج لاتخاذ قرارات فعلية بحق الطلاب.')
 
 if page == 'لوحة التحكم':
-    st.title('لوحة التحكم الرئيسية')
-    s = scored(df)
-    high = int((s.risk_probability>=.7).sum())
-    medium = int(((s.risk_probability>=.4)&(s.risk_probability<.7)).sum())
-    low = len(s)-high-medium
-    a,b,c,d = st.columns(4)
-    a.metric('إجمالي الطلاب',f'{len(s):,}')
-    b.metric('خطر مرتفع',high)
-    c.metric('خطر متوسط',medium)
-    d.metric('متوسط الخطر',f'{s.risk_probability.mean()*100:.1f}%')
-    l,r = st.columns(2)
-    with l:
-        st.subheader('توزيع المخاطر')
-        st.bar_chart(pd.Series({'منخفض':low,'متوسط':medium,'مرتفع':high}))
-    with r:
-        st.subheader('أعلى الحالات')
-        st.dataframe(s.sort_values('risk_probability',ascending=False)[['student_id','risk_percent','risk_level']].head(15),use_container_width=True,hide_index=True)
-    st.subheader('سير عمل النظام')
-    st.markdown('**بيانات → معالجة → Logistic Regression + XGBoost → تقييم → SHAP → تدخل وقائي.**')
+    board(scored(df))
 
 elif page == 'تقييم طالب':
     st.title('🔎 تقييم طالب بشكل فردي')
@@ -155,3 +139,6 @@ elif page == 'تقييم النماذج':
 else:
     st.title('حول النظام')
     st.markdown('### نظام إنذار مبكر ذكي للحد من تسرب الطالب\n\nالنظام يتنبأ باحتمال الخطر، يقارن نموذجين، ويستخدم SHAP لتفسير العوامل المؤثرة. البيانات الحالية صناعية لأغراض العرض الأكاديمي.')
+
+
+st.markdown(f'<footer class="ref-credit">{CREDIT}</footer>',unsafe_allow_html=True)
