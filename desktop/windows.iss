@@ -1,7 +1,7 @@
 [Setup]
 AppId=GarallahAcademicEWS
 AppName=Academic Early Warning System
-AppVersion=1.0
+AppVersion=1.1
 AppPublisher=Garallah ibn Yasser Alshami and Ali Muneer Abdulmughni
 DefaultDirName={localappdata}\Programs\AcademicEWS
 PrivilegesRequired=lowest
