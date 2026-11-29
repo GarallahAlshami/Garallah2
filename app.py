@@ -69,13 +69,57 @@ def scored(data):
     out['risk_level'] = pd.cut(p,[0,.4,.7,1],labels=['منخفض','متوسط','مرتفع'],include_lowest=True)
     return out
 
+def student_table(view):
+    columns = {'student_id':'الرقم الجامعي','gpa_sem1':'المعدل','attendance_rate':'الحضور ٪','risk_percent':'احتمال التعثر ٪','risk_level':'مستوى التعثر'}
+    rows = st.session_state.get('table_rows',25)
+    page_count = max(1,(len(view)+rows-1)//rows)
+    current = st.number_input('صفحة النتائج',min_value=1,max_value=page_count,step=1,value=1)
+    table = view.sort_values('risk_probability',ascending=False).iloc[(current-1)*rows:current*rows]
+    st.dataframe(table[list(columns)].rename(columns=columns),use_container_width=True,hide_index=True)
+
 header()
 st.sidebar.title('جامعة صنعاء')
-page = st.sidebar.radio('القائمة',['لوحة التحكم','تقييم طالب','تحليل الدفعة','تفسير SHAP','تقييم النماذج','حول النظام'])
+page = st.sidebar.radio('القائمة',['لوحة التحكم','إدارة الطلاب','تقييم طالب','تحليل الدفعة','التنبيهات والإشعارات','التقارير والإحصاءات','تفسير SHAP','تقييم النماذج','الإعدادات','حول النظام'])
 st.sidebar.info('البيانات صناعية Demo. لا تستخدم النتائج لاتخاذ قرارات فعلية بحق الطلاب.')
 
 if page == 'لوحة التحكم':
     board(scored(df))
+
+elif page == 'إدارة الطلاب':
+    st.title('إدارة الطلاب')
+    search = st.text_input('بحث بالرقم الجامعي')
+    level = st.selectbox('مستوى التعثر',['الكل','مرتفع','متوسط','منخفض'])
+    view = scored(df)
+    if search:
+        view = view[view.student_id.str.contains(search.strip(),case=False,regex=False)]
+    if level != 'الكل':
+        view = view[view.risk_level == level]
+    st.caption(f'{len(view):,} سجل مطابق')
+    student_table(view)
+
+elif page == 'التنبيهات والإشعارات':
+    st.title('التنبيهات والإشعارات')
+    condition = st.radio('نوع التنبيه',['خطر مرتفع','حضور أقل من ٧٥٪','معدل أقل من ٢'],horizontal=True)
+    view = scored(df)
+    mask = {'خطر مرتفع':view.risk_probability>=.7,'حضور أقل من ٧٥٪':view.attendance_rate<75,'معدل أقل من ٢':view.gpa_sem1<2}[condition]
+    st.caption(f'عدد الحالات المطابقة {int(mask.sum()):,}')
+    student_table(view[mask])
+
+elif page == 'التقارير والإحصاءات':
+    st.title('التقارير والإحصاءات')
+    view = scored(df)
+    levels = st.multiselect('مستويات التعثر',['منخفض','متوسط','مرتفع'],default=['منخفض','متوسط','مرتفع'])
+    view = view[view.risk_level.isin(levels)]
+    st.metric('عدد الطلاب في التقرير',f'{len(view):,}')
+    student_table(view)
+    st.download_button('تصدير التقرير بصيغة CSV',view.to_csv(index=False).encode('utf-8-sig'),'academic-risk-report.csv','text/csv')
+
+elif page == 'الإعدادات':
+    st.title('إعدادات العرض')
+    st.selectbox('عدد السجلات الظاهرة في جداول المتابعة',[10,25,50,100],key='rows_choice',index=[10,25,50,100].index(st.session_state.get('table_rows',25)))
+    if st.button('حفظ الإعدادات'):
+        st.session_state.table_rows=st.session_state.rows_choice
+        st.success('حُفظت إعدادات العرض لهذه الجلسة.')
 
 elif page == 'تقييم طالب':
     st.title('🔎 تقييم طالب بشكل فردي')
