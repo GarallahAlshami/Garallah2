@@ -547,3 +547,5 @@ th.sortable.active .sort-ind { color: var(--navy-700); }
   #studentSearch { grid-column:1/-1; }
   #studentsTable tbody tr { scroll-snap-align:start; }
 }
+
+.developer-credit {color:#273b53;text-align:center;padding:1rem;margin:1.5rem auto .5rem;border-top:2px solid #b69451;font-size:.92rem;line-height:1.8;max-width:55rem}
