@@ -20,6 +20,22 @@ if not database.exists():
     with NamedTemporaryFile(dir=database.parent, delete=False) as tmp:
         with (root / "database" / "ews.db").open("rb") as source:
             shutil.copyfileobj(source, tmp)
+    import getpass
+    import sqlite3
+    from app.security import hash_password
+    try:
+        with sqlite3.connect(tmp.name) as db:
+            for name in ("garallah", "ali"):
+                while True:
+                    password = getpass.getpass(f"Choose the local password for {name}: ")
+                    if password and len(password) <= 128 and password == getpass.getpass("Confirm password: "):
+                        break
+                    print("Passwords must match and contain 1 to 128 characters.")
+                db.execute("UPDATE users SET password_hash=? WHERE username=?", (hash_password(password), name))
+        db.close()
+    except BaseException:
+        os.unlink(tmp.name)
+        raise
     try:
         os.rename(tmp.name, database)
     except FileExistsError:
