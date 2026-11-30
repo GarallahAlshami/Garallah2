@@ -127,6 +127,11 @@ def update_student(
     updates = payload.model_dump(exclude_unset=True, exclude_none=True)
     if not updates:
         raise HTTPException(status_code=400, detail="لا توجد بيانات للتحديث.")
+    features_changed = any(key in FEATURE_ORDER and getattr(student, key) != value for key, value in updates.items())
+    if features_changed:
+        student.last_probability = None
+        student.last_risk_level = None
+        student.last_predicted_at = None
     for key, value in updates.items():
         setattr(student, key, value)
     student.updated_at = utcnow()
