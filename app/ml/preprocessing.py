@@ -135,10 +135,14 @@ def validate_batch_dataframe(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]
         df[ID_COLUMN] = [f"ROW-{i + 1}" for i in range(len(df))]
 
     before = len(df)
-    df = df.dropna(subset=[ID_COLUMN])
+    df[ID_COLUMN] = df[ID_COLUMN].astype("string").str.strip()
+    df = df[df[ID_COLUMN].notna() & df[ID_COLUMN].ne("")]
     df = df.drop_duplicates(subset=[ID_COLUMN], keep="first")
     if len(df) < before:
         warnings.append(f"تم حذف {before - len(df)} صفًا مكررًا أو بدون معرف طالب.")
+
+    if df.empty:
+        raise DataValidationError("جميع الصفوف تفتقد رقم الطالب.")
 
     numeric_na = 0
     for col in NUMERIC_FEATURES:
@@ -148,7 +152,7 @@ def validate_batch_dataframe(df: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]
 
     cleaned = clean_dataframe(df, strict=False)
     keep = [ID_COLUMN] + FEATURE_ORDER + ([TARGET] if TARGET in df.columns else [])
-    return cleaned[keep], warnings
+    return cleaned[keep].reset_index(drop=True), warnings
 
 
 def prepare_features(data: pd.DataFrame | dict) -> pd.DataFrame:
