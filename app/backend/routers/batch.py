@@ -83,7 +83,7 @@ async def analyze_batch(
     df = None
     for encoding in ("utf-8-sig", "utf-8", "cp1256", "latin-1"):
         try:
-            df = pd.read_csv(io.BytesIO(raw), encoding=encoding)
+            df = pd.read_csv(io.BytesIO(raw), encoding=encoding, dtype=str, keep_default_na=False)
             break
         except (UnicodeDecodeError, pd.errors.ParserError):
             continue
@@ -139,6 +139,7 @@ async def analyze_batch(
             .filter(Student.student_id.in_(predictions[ID_COLUMN].tolist()))
             .all()
         }
+        uploaded_features = cleaned.set_index(ID_COLUMN)
         for _, row in predictions.iterrows():
             student = known.get(row[ID_COLUMN])
             db.add(
@@ -153,7 +154,10 @@ async def analyze_batch(
                     created_by_id=user.id,
                 )
             )
-            if student is not None:
+            if student is not None and all(
+                getattr(student, field) == uploaded_features.at[student.student_id, field]
+                for field in FEATURE_ORDER
+            ):
                 student.last_probability = float(row["probability"])
                 student.last_risk_level = str(row["risk_level"])
                 student.last_predicted_at = utcnow()
@@ -184,7 +188,7 @@ async def analyze_batch(
         "results": results,
         "shap": shap_payload,
         "preview_columns": [ID_COLUMN, "prediction", "probability", "risk_level", "risk_level_ar"],
-        "merged_sample": merged.head(5).to_dict(orient="records"),
+        "merged_sample": merged.head(5).astype(object).where(merged.head(5).notna(), None).to_dict(orient="records"),
     }
 
 
