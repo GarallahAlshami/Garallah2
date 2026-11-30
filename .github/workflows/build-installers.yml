@@ -45,6 +45,8 @@ jobs:
           ./python/python.exe prepare.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Remove-Item prepare.py
+          ./python/python.exe scripts/audit_io.py database/ews.db
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Compile setup
         shell: pwsh
         run: |
