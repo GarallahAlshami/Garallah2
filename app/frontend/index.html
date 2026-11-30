@@ -6,29 +6,11 @@
   <title>تسجيل الدخول — نظام الإنذار المبكر</title>
   <link rel="stylesheet" href="/static/css/styles.css" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>" />
+<link rel="stylesheet" href="/static/css/academic.css?v=2">
 </head>
 <body class="login-body">
   <main class="login-wrapper">
-    <section class="login-brand">
-      <div class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M24 6 4 15l20 9 20-9-20-9Z" />
-          <path d="M12 20v10c0 3.3 5.4 6 12 6s12-2.7 12-6V20" />
-          <path d="M42 15v13" />
-        </svg>
-      </div>
-      <h1>نظام إنذار مبكر ذكي</h1>
-      <p class="brand-sub">للحد من تسرب الطالب في التعليم العالي</p>
-      <ul class="brand-points">
-        <li>تنبؤ بخطر التسرب باستخدام XGBoost</li>
-        <li>تفسير القرارات عبر SHAP Explainable AI</li>
-        <li>تحليل فردي وجماعي وتقارير قابلة للتصدير</li>
-        <li>توصيات إرشادية مرتبطة بعوامل الخطر</li>
-      </ul>
-      <p class="brand-note">
-        نظام أكاديمي أولي (Prototype) — لا يتضمن تكاملًا فعليًا مع أنظمة LMS/SIS.
-      </p>
-    </section>
+    <section class="login-brand"><div class="uni"><img src="data:image/webp;base64,UklGRkgFAABXRUJQVlA4IDwFAAAwHQCdASonAC0APhUGgkEhBjsyBABRLQATplCPJfUPwY9gSm/0D7nfuRxmJvOqH8x9uXaa8UDcK/rxvh/7Fdaf6IHSzftx6Jtyl+ivs++1XrjoAfxf67/UPyY/mf7Lajr+jfjr+UXHHVL/wH5Aepx8r/vv5OfzfzApTP8g/yX4xe5/eDUAP5V/PP7h+Rn+V+kP+Q/2H4zeqz8u/vf+q/wH7Xf177A/47/N/75+Vv94//f05evH9r/Yl/VUTmdWfYedxBzHabv21fvV1Ldx8z332n5ldfjvHoKJuvCskC8hOsRdearg3HNfy5RO/7RcHgbAAAD+//6YB/DSN2fCMu8QdsORcKvVNjrOMDi1Cobl1X5CSshL4oFLQe8VdRpo46Yf5hhjAgVA/F/BR2inpD/AizszAWEuQT/xwOY3SK0dGw6vqqHG6+DNEqfXtg+hThohgaDagxskWs6CtEl2mtMr4CCY1f8cAfrd/PDDff5wnfvsgL7iM6pO7wab3uVPttj/Bg7+xqMtmQq///HIwZpqYEB6f6jzy1RHD2+HjKf/Jt3VLph/k0+QgcBo8sDf55Wy6lDtdfmAcl7NwjJ7wfj7a9HNCMaR93r1tEjGlqfWabIFBLep2tvTxq7PPn3Ika6ae1l1knf1lgUEYd0r2z6c1d+Bg09NkoLWAGIajMGXvEHiP9/MhthrjbtELtylVa0gXU16EnSahkU91X2Fvo1aX4PX+b51h5la6HVmMSUHcAANy9wxykYkvopNleCIRcUb8fpzG5qZmacZsVdoTxnzrR18XxB0Jk/9Z66Uetog/f9d755qwFlxYrQ/80VmVhvs0WQrSuqr8RriGprTRWqDUVLY3OgFx+f/ufp2cYZfAs2n3yYgDshH10xPqRDuouBQkjRdhZf9nInZtPZLqYV+hXY5e7MMPviMggFnYDPE8QcHFElvX/GUEY03gXRV5Pfo6woGvp+aHN2VlSL07GollcgNckFLftqbENKu7H8VM6LC+jpxA3l5QWJobkbLj93giuEtToD/008yRND6kWUVf5nA2Jj1DtLay//LTK7XdU1uI7QpXLSGS5c21lsXVxTVkquOsg0onYHcilRvxQ3nK/UtF7FDr5AnwvpnSGFuMXvpGI/lyb6nT253r5HJl1j7gRkBF5wK/pzxeuqlBquh5qini2nCo/L2D911UZ9BAQmcmVe1+FwuneCRAGdsuQl/MaaMCddhPJvZcz/7duJQOYLHHe7GT9T25wKSiMzzh/9FHZ0Z5n/EWoRmU74U64fzJT6XQRYTx+ONnmCw0rAQ7c+OkQF//zs+PlkdGPe5bO1P9pfA3An5wx5wKRzFbLJ7wvXBbrN3ZljTg/zGAJBULdDorT1HnnC3GDmeEl4fUlSHrIXhQVJb2uG1S5khBphcGKU3GtSl4r/ztTxotoEFRtl7v5ELhVCrAvF8sGJTMqdJZxoa2fD2S+ivgEmDH2JUCpUBLT1Zkc/XNwkDZBIyYB7wn7MIGwdhf6RMWkhegWV7w3TCTm+NBhpXH8YqviRJrFFZ58FeOJotkS5GAX8iWkdjjtflyOdk6Zb/BWli5dzm03jxrQGxmHrpQg7dw+z1r00L0TrWeYb//qezgVEJ8NKeI2//yHADcv1nCofVLETXx/2wPwLlk6xnPcEv+u1/g7ZmWwDtkBF/xWjlKL3aXOXD1g+OR4BcdCFpjzjV0SKAjWZPemMxCiF9m9fysYD+iViEjjqbbh4WV6Lx9UX4QNTL96czzWSK0mGWl3tl4q+27DSAOw639AAAAA==" alt=""><div><strong>جامعة صنعاء</strong><small dir="ltr">Sana’a University</small></div></div><h1>نظام الإنذار المبكر<br>للتعثر الأكاديمي</h1><p>منصة تحليل المؤشرات الأكاديمية والتنبؤ المبكر بالتعثر</p></section>
 
     <section class="login-card">
       <h2>تسجيل الدخول</h2>
@@ -36,9 +18,9 @@
 
       <form id="loginForm" novalidate autocomplete="on">
         <label class="field">
-          <span>اسم المستخدم أو البريد الإلكتروني</span>
+          <span>اسم المستخدم</span>
           <input type="text" id="identifier" name="identifier" required minlength="3"
-                 autocomplete="username" placeholder="admin أو admin@ews.local" />
+                 autocomplete="username" placeholder="أدخل اسم المستخدم" />
         </label>
 
         <label class="field">
@@ -58,9 +40,9 @@
         </button>
       </form>
 
-      
+
     </section>
-  </main>
+  </main><footer class="login-credit">تم تصميم وتطوير هذا النظام بواسطة المبرمج جارالله ابن ياسر الشامي والمبرمج علي منير عبدالمغني</footer>
 
   <script src="/static/js/api.js"></script>
   <script src="/static/js/login.js"></script>

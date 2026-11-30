@@ -6,12 +6,20 @@
   <title>نظام إنذار مبكر ذكي — لوحة التحكم</title>
   <link rel="stylesheet" href="/static/css/styles.css" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>" />
+<link rel="stylesheet" href="/static/css/academic.css?v=2">
 </head>
 <body>
-<div class="layout">
+<header class="institution"><div class="uni"><img src="data:image/webp;base64,UklGRkgFAABXRUJQVlA4IDwFAAAwHQCdASonAC0APhUGgkEhBjsyBABRLQATplCPJfUPwY9gSm/0D7nfuRxmJvOqH8x9uXaa8UDcK/rxvh/7Fdaf6IHSzftx6Jtyl+ivs++1XrjoAfxf67/UPyY/mf7Lajr+jfjr+UXHHVL/wH5Aepx8r/vv5OfzfzApTP8g/yX4xe5/eDUAP5V/PP7h+Rn+V+kP+Q/2H4zeqz8u/vf+q/wH7Xf177A/47/N/75+Vv94//f05evH9r/Yl/VUTmdWfYedxBzHabv21fvV1Ldx8z332n5ldfjvHoKJuvCskC8hOsRdearg3HNfy5RO/7RcHgbAAAD+//6YB/DSN2fCMu8QdsORcKvVNjrOMDi1Cobl1X5CSshL4oFLQe8VdRpo46Yf5hhjAgVA/F/BR2inpD/AizszAWEuQT/xwOY3SK0dGw6vqqHG6+DNEqfXtg+hThohgaDagxskWs6CtEl2mtMr4CCY1f8cAfrd/PDDff5wnfvsgL7iM6pO7wab3uVPttj/Bg7+xqMtmQq///HIwZpqYEB6f6jzy1RHD2+HjKf/Jt3VLph/k0+QgcBo8sDf55Wy6lDtdfmAcl7NwjJ7wfj7a9HNCMaR93r1tEjGlqfWabIFBLep2tvTxq7PPn3Ika6ae1l1knf1lgUEYd0r2z6c1d+Bg09NkoLWAGIajMGXvEHiP9/MhthrjbtELtylVa0gXU16EnSahkU91X2Fvo1aX4PX+b51h5la6HVmMSUHcAANy9wxykYkvopNleCIRcUb8fpzG5qZmacZsVdoTxnzrR18XxB0Jk/9Z66Uetog/f9d755qwFlxYrQ/80VmVhvs0WQrSuqr8RriGprTRWqDUVLY3OgFx+f/ufp2cYZfAs2n3yYgDshH10xPqRDuouBQkjRdhZf9nInZtPZLqYV+hXY5e7MMPviMggFnYDPE8QcHFElvX/GUEY03gXRV5Pfo6woGvp+aHN2VlSL07GollcgNckFLftqbENKu7H8VM6LC+jpxA3l5QWJobkbLj93giuEtToD/008yRND6kWUVf5nA2Jj1DtLay//LTK7XdU1uI7QpXLSGS5c21lsXVxTVkquOsg0onYHcilRvxQ3nK/UtF7FDr5AnwvpnSGFuMXvpGI/lyb6nT253r5HJl1j7gRkBF5wK/pzxeuqlBquh5qini2nCo/L2D911UZ9BAQmcmVe1+FwuneCRAGdsuQl/MaaMCddhPJvZcz/7duJQOYLHHe7GT9T25wKSiMzzh/9FHZ0Z5n/EWoRmU74U64fzJT6XQRYTx+ONnmCw0rAQ7c+OkQF//zs+PlkdGPe5bO1P9pfA3An5wx5wKRzFbLJ7wvXBbrN3ZljTg/zGAJBULdDorT1HnnC3GDmeEl4fUlSHrIXhQVJb2uG1S5khBphcGKU3GtSl4r/ztTxotoEFRtl7v5ELhVCrAvF8sGJTMqdJZxoa2fD2S+ivgEmDH2JUCpUBLT1Zkc/XNwkDZBIyYB7wn7MIGwdhf6RMWkhegWV7w3TCTm+NBhpXH8YqviRJrFFZ58FeOJotkS5GAX8iWkdjjtflyOdk6Zb/BWli5dzm03jxrQGxmHrpQg7dw+z1r00L0TrWeYb//qezgVEJ8NKeI2//yHADcv1nCofVLETXx/2wPwLlk6xnPcEv+u1/g7ZmWwDtkBF/xWjlKL3aXOXD1g+OR4BcdCFpjzjV0SKAjWZPemMxCiF9m9fysYD+iViEjjqbbh4WV6Lx9UX4QNTL96czzWSK0mGWl3tl4q+27DSAOw639AAAAA==" alt=""><div><strong>جامعة صنعاء</strong><small dir="ltr">Sana’a University</small></div></div><div class="system-name"><b>نظام الإنذار المبكر للتعثر الأكاديمي</b><small>Early Warning System for Academic Risk</small></div><div class="topbar-actions">
+        <button class="btn btn-sm" id="refreshBtn">تحديث</button>
+        <div class="user-chip">
+          <span class="avatar" id="userAvatar">؟</span>
+          <span class="uname"><strong id="userName">—</strong> · <span id="userRole" class="muted"></span></span>
+        </div>
+        <button class="btn btn-sm" id="logoutBtn">خروج</button>
+      </div></header><div class="layout">
   <!-- ============================ الشريط الجانبي ============================ -->
   <aside class="sidebar" id="sidebar">
-    <div class="sidebar-head">
+    <div class="sidebar-head" hidden>
       <strong>نظام إنذار مبكر ذكي</strong>
       <span>للحد من تسرب الطالب</span>
     </div>
@@ -60,7 +68,7 @@
         سجل النظام
       </button>
     </nav>
-    <div class="sidebar-foot">
+    <button class="nav-item" data-page="alerts">التنبيهات والإشعارات</button><button class="nav-item" data-page="settings">الإعدادات</button><div class="sidebar-foot">
       نموذج أكاديمي أولي — الإصدار 1.0.0
     </div>
   </aside>
@@ -72,14 +80,7 @@
         <button class="btn btn-sm menu-toggle" id="menuToggle" aria-label="القائمة">☰</button>
         <span class="topbar-title" id="pageTitle">لوحة التحكم</span>
       </div>
-      <div class="topbar-actions">
-        <button class="btn btn-sm" id="refreshBtn">تحديث</button>
-        <div class="user-chip">
-          <span class="avatar" id="userAvatar">؟</span>
-          <span class="uname"><strong id="userName">—</strong> · <span id="userRole" class="muted"></span></span>
-        </div>
-        <button class="btn btn-sm" id="logoutBtn">خروج</button>
-      </div>
+      
     </header>
 
     <main class="content" id="content">
@@ -87,18 +88,23 @@
       <!-- ==================== لوحة التحكم ==================== -->
       <section class="page active" id="page-dashboard">
         <div class="page-head">
-          <h1>لوحة المرشد الأكاديمي</h1>
+          <h1>لوحة التحكم الرئيسية</h1>
           <p>نظرة شاملة على مؤشرات الطلاب ومستويات خطر التسرب.</p>
         </div>
-        <nav class="quick-links" aria-label="مهام المرشد"><button class="btn btn-primary" data-goto="students">فتح سجل الطلاب</button><button class="btn" data-goto="predict">تقييم حالة فردية</button><button class="btn" data-goto="reports">فتح التقارير</button></nav><div id="modelWarning" class="alert alert-warn" hidden></div>
-        <div class="grid grid-4" id="statCards"></div>
-
-        <div class="grid grid-2">
-          <div class="card">
-            <div class="card-head"><h3>توزيع مستويات الخطورة</h3></div>
-            <div class="chart-box"><canvas id="chartRisk"></canvas></div>
+<div class="grid grid-4" id="statCards"></div>
+  <div class="overview">
+   <article class="card"><div class="card-head"><h3>مؤشر الأداء الأكاديمي حسب التخصص</h3></div><div class="chart-box"><canvas id="chartPerformance"></canvas></div></article>
+   <article class="card"><div class="card-head"><h3>توزيع مستويات التعثر</h3></div><div class="ring"><div class="chart-box"><canvas id="chartRisk"></canvas></div><div id="riskLegend"></div></div></article>
+           <div class="card">
+          <div class="card-head">
+            <h3>أعلى الطلاب خطورة</h3>
+            <button class="btn btn-sm btn-soft" data-goto="students">عرض كل الطلاب</button>
           </div>
-          <div class="card">
+          <div class="table-wrap"><table class="data" id="topRiskTable"></table></div>
+        </div>
+<article class="card"><div class="card-head"><h3>تنبيهات المتابعة</h3></div><div id="dashAlerts"></div><button class="btn btn-primary" data-goto="alerts">عرض التنبيهات</button></article></div>
+  <div id="modelWarning" class="alert alert-warn" hidden></div>
+  <details class="details"><summary>مؤشرات أكاديمية إضافية</summary><div class="grid grid-2"><div class="card">
             <div class="card-head"><h3>الطلاب حسب التخصص</h3></div>
             <div class="chart-box"><canvas id="chartMajor"></canvas></div>
           </div>
@@ -118,15 +124,7 @@
             <div class="card-head"><h3>الخطورة حسب السنة الدراسية</h3></div>
             <div class="chart-box"><canvas id="chartYear"></canvas></div>
           </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <h3>أعلى الطلاب خطورة</h3>
-            <button class="btn btn-sm btn-soft" data-goto="students">عرض كل الطلاب</button>
-          </div>
-          <div class="table-wrap"><table class="data" id="topRiskTable"></table></div>
-        </div>
+        </div></details>
       </section>
 
       <!-- ==================== إدارة الطلاب ==================== -->
@@ -344,7 +342,9 @@
         </div>
       </section>
 
-    </main>
+    <section class="page" id="page-alerts"><div class="page-head"><h1>التنبيهات والإشعارات</h1></div><div class="card" id="allAlerts"></div></section>
+<section class="page" id="page-settings"><div class="page-head"><h1>إعدادات العرض</h1></div><div class="card"><label class="field">كثافة جدول الطلاب<select id="density"><option value="normal">عادية</option><option value="compact">مضغوطة</option></select></label><button class="btn btn-primary" id="saveDensity">حفظ الإعدادات</button></div></section>
+<footer class="credit">تم تصميم وتطوير هذا النظام بواسطة المبرمج جارالله ابن ياسر الشامي والمبرمج علي منير عبدالمغني</footer></main>
   </div>
 </div>
 

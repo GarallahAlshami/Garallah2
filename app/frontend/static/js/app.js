@@ -3,7 +3,7 @@
   "use strict";
 
   const PAGE_TITLES = {
-    dashboard: "لوحة التحكم",
+    alerts: "التنبيهات والإشعارات", settings: "الإعدادات", dashboard: "لوحة التحكم",
     students: "إدارة الطلاب",
     predict: "التنبؤ بخطر التسرب",
     shap: "التفسير (SHAP)",
@@ -87,6 +87,19 @@
 
   /* ------------------------------- التوجيه ------------------------------- */
   const PAGE_LOADERS = {
+    alerts: async function () {
+      const summary = await API.request("/api/dashboard/summary");
+      window.PageDashboard.alerts(document.getElementById("allAlerts"), summary);
+    },
+    settings: function () {
+      const select = document.getElementById("density");
+      select.value = localStorage.getItem("ewsDensity") || "normal";
+      document.getElementById("saveDensity").onclick = function () {
+        localStorage.setItem("ewsDensity", select.value);
+        document.body.dataset.density = select.value;
+        API.toast("تم حفظ إعدادات العرض", "success");
+      };
+    },
     dashboard: function () { return window.PageDashboard.load(); },
     students: function () { return window.PageStudents.load(); },
     predict: function () { return window.PagePredict.load(); },
@@ -101,6 +114,8 @@
   function navigate(page) {
     if (!PAGE_LOADERS[page]) page = "dashboard";
     state.page = page;
+    document.body.dataset.page = page;
+    document.body.dataset.density = localStorage.getItem("ewsDensity") || "normal";
 
     document.querySelectorAll(".page").forEach(function (el) { el.classList.remove("active"); });
     const target = document.getElementById("page-" + page);
