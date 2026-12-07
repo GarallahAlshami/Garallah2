@@ -1,10 +1,10 @@
-name: Windows installer and Android APK
+name: Academic EWS Windows 1.2
 on:
   push:
-    branches: [desktop-mobile-installers]
+    branches: [windows-desktop-1-2]
     paths: ['.github/workflows/build-installers.yml']
   pull_request:
-    branches: [early-warning-fastapi]
+    branches: [desktop-mobile-installers]
     paths: ['desktop/**', 'mobile/**', '.github/workflows/build-installers.yml']
   workflow_dispatch:
 permissions:
@@ -20,6 +20,19 @@ jobs:
         with:
           python-version: '3.12.10'
           architecture: x64
+      - name: Extract release sources
+        shell: pwsh
+        run: |
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\ews-overlay.zip", [Convert]::FromBase64String((Get-Content desktop/windows-1-2-overlay.b64 -Raw)))
+          Expand-Archive "$env:RUNNER_TEMP\ews-overlay.zip" . -Force
+          (Get-Content desktop/windows.iss -Raw).Replace('AppVersion=1.1','AppVersion=1.2').Replace('OutputBaseFilename=AcademicEWS-Setup-x64','OutputBaseFilename=AcademicEWS-Setup-1.2-x64') | Set-Content desktop/windows.iss
+      - name: Bundle the Arabic report font
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force assets/fonts,app/frontend/static/fonts | Out-Null
+          Invoke-WebRequest https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/amiri/Amiri-Regular.ttf -OutFile assets/fonts/Arabic-Regular.ttf
+          Invoke-WebRequest https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/amiri/OFL.txt -OutFile assets/fonts/OFL.txt
+          Copy-Item assets/fonts/Arabic-Regular.ttf app/frontend/static/fonts/Arabic-Regular.ttf -Force
       - name: Prepare embedded runtime
         shell: pwsh
         run: |
@@ -34,43 +47,64 @@ jobs:
             if (Test-Path $name) { Copy-Item -Recurse $name stage/ }
           }
           Copy-Item desktop/start.py,desktop/prepare.py stage/
-          Copy-Item -Recurse scripts stage/
+          Copy-Item -Recurse scripts,tests stage/
+          Copy-Item pytest.ini stage/
           Set-Location stage
-          if (!(Test-Path data/students_dataset.csv)) {
-            ./python/python.exe scripts/generate_dataset.py
-            if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          }
+          ./python/python.exe scripts/generate_dataset.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./python/python.exe -m app.ml.train
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          @'
+          import pandas as pd
+          from app.config import settings
+          from app.db.seed import run_seed
+          from app.main import app
+          from fastapi.testclient import TestClient
+          run_seed(students_limit=len(pd.read_csv(settings.DATASET_PATH)))
+          with TestClient(app) as client:
+              for username, password in (
+                  (settings.DEFAULT_ADMIN_USERNAME, settings.DEFAULT_ADMIN_PASSWORD),
+                  ("ali", settings.SECOND_ADMIN_PASSWORD),
+              ):
+                  login = client.post("/api/auth/login", json={"identifier":username,"password":password})
+                  login.raise_for_status()
+                  assert login.json()["user"]["role"] == "admin"
+              headers = {"Authorization":"Bearer "+login.json()["access_token"]}
+              result = client.post("/api/predict/all",headers=headers)
+              result.raise_for_status()
+              assert result.json()["processed"] == 3000
+          '@ | Set-Content -Encoding utf8 prepare.py
           ./python/python.exe prepare.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           Remove-Item prepare.py
           ./python/python.exe scripts/audit_io.py database/ews.db
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./python/python.exe -m pytest -o addopts= -q -rs
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Remove-Item tests,.pytest_cache -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item pytest.ini
+          ./python/python.exe -c "import sqlite3; db=sqlite3.connect('database/ews.db'); print(db.execute('PRAGMA wal_checkpoint(TRUNCATE)').fetchall()); db.close()"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - name: Compile setup
         shell: pwsh
         run: |
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" desktop/windows.iss
+      - name: Install and verify the Windows package
+        shell: pwsh
+        run: |
+          $setup = Start-Process dist/AcademicEWS-Setup-1.2-x64.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw "Setup exited with $($setup.ExitCode)" }
+          Set-Location "$env:LOCALAPPDATA/Programs/AcademicEWS"
+          if (!(Test-Path start.py)) { throw "Launcher missing after installation" }
+          Copy-Item database/ews.db "$env:RUNNER_TEMP/ews-upgrade.db"
+          $db = "$env:RUNNER_TEMP/ews-upgrade.db".Replace('\','/')
+          $env:EWS_DATABASE_URL = "sqlite:///$db"
+          ./python/python.exe -c "import os,sqlite3; db=sqlite3.connect(os.environ['EWS_DATABASE_URL'][10:]); db.execute('ALTER TABLE students DROP COLUMN contact_phone'); db.commit(); db.close()"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./python/python.exe -c "from app.main import app; from fastapi.testclient import TestClient; c=TestClient(app); c.__enter__(); r=c.get('/api/health'); r.raise_for_status(); assert 'سجل العمليات' in c.get('/app').text; import sqlite3,os; db=sqlite3.connect(os.environ['EWS_DATABASE_URL'][10:]); assert db.execute('SELECT count(*) FROM students').fetchone()[0]==3000; assert 'contact_phone' in [x[1] for x in db.execute('pragma table_info(students)')]; print('Installed package and old DB migration verified')"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
           name: Windows-Setup-x64
-          path: dist/AcademicEWS-Setup-x64.exe
-          if-no-files-found: error
-  android:
-    needs: windows
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - run: gradle -p mobile assembleDebug
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AcademicEWS-Android
-          path: mobile/build/outputs/apk/debug/*.apk
+          path: dist/AcademicEWS-Setup-1.2-x64.exe
           if-no-files-found: error
