@@ -26,6 +26,13 @@ jobs:
           [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\ews-overlay.zip", [Convert]::FromBase64String((Get-Content desktop/windows-1-2-overlay.b64 -Raw)))
           Expand-Archive "$env:RUNNER_TEMP\ews-overlay.zip" . -Force
           (Get-Content desktop/windows.iss -Raw).Replace('AppVersion=1.1','AppVersion=1.2').Replace('OutputBaseFilename=AcademicEWS-Setup-x64','OutputBaseFilename=AcademicEWS-Setup-1.2-x64') | Set-Content desktop/windows.iss
+      - name: Bundle the Arabic report font
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force assets/fonts,app/frontend/static/fonts | Out-Null
+          Invoke-WebRequest https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/amiri/Amiri-Regular.ttf -OutFile assets/fonts/Arabic-Regular.ttf
+          Invoke-WebRequest https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/amiri/OFL.txt -OutFile assets/fonts/OFL.txt
+          Copy-Item assets/fonts/Arabic-Regular.ttf app/frontend/static/fonts/Arabic-Regular.ttf -Force
       - name: Prepare embedded runtime
         shell: pwsh
         run: |
