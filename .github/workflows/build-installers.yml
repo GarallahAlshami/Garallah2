@@ -1,11 +1,8 @@
-name: Academic EWS Windows 1.2
+name: Academic EWS Windows V2
 on:
   push:
-    branches: [windows-desktop-1-2]
-    paths: ['.github/workflows/build-installers.yml']
-  pull_request:
-    branches: [desktop-mobile-installers]
-    paths: ['desktop/**', 'mobile/**', '.github/workflows/build-installers.yml']
+    branches: [windows-academic-v2]
+    paths: ['desktop/**', '.github/workflows/build-installers.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,9 +20,8 @@ jobs:
       - name: Extract release sources
         shell: pwsh
         run: |
-          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\ews-overlay.zip", [Convert]::FromBase64String((Get-Content desktop/windows-1-2-overlay.b64 -Raw)))
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\ews-overlay.zip", [Convert]::FromBase64String((Get-Content desktop/windows-v2-overlay.b64 -Raw)))
           Expand-Archive "$env:RUNNER_TEMP\ews-overlay.zip" . -Force
-          (Get-Content desktop/windows.iss -Raw).Replace('AppVersion=1.1','AppVersion=1.2').Replace('OutputBaseFilename=AcademicEWS-Setup-x64','OutputBaseFilename=AcademicEWS-Setup-1.2-x64') | Set-Content desktop/windows.iss
       - name: Bundle the Arabic report font
         shell: pwsh
         run: |
@@ -43,14 +39,14 @@ jobs:
           Get-Content requirements.txt | Where-Object { $_ -notmatch '^streamlit' } | Set-Content -Encoding utf8 runtime-requirements.txt
           python -m pip install --only-binary=:all: --target stage/python/Lib/site-packages -r runtime-requirements.txt
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          foreach ($name in @("app","assets","data","models","reports")) {
+          foreach ($name in @("app","assets")) {
             if (Test-Path $name) { Copy-Item -Recurse $name stage/ }
           }
-          Copy-Item desktop/start.py,desktop/prepare.py stage/
+          Copy-Item desktop/start.py stage/
           Copy-Item -Recurse scripts,tests stage/
           Copy-Item pytest.ini stage/
           Set-Location stage
-          ./python/python.exe scripts/generate_dataset.py
+          ./python/python.exe scripts/generate_dataset.py --rows 2996
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           ./python/python.exe -m app.ml.train
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -72,7 +68,7 @@ jobs:
               headers = {"Authorization":"Bearer "+login.json()["access_token"]}
               result = client.post("/api/predict/all",headers=headers)
               result.raise_for_status()
-              assert result.json()["processed"] == 3000
+              assert result.json()["processed"] == 2996
           '@ | Set-Content -Encoding utf8 prepare.py
           ./python/python.exe prepare.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -89,22 +85,60 @@ jobs:
         shell: pwsh
         run: |
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" desktop/windows.iss
-      - name: Install and verify the Windows package
+      - name: Install and verify independent Windows V2
         shell: pwsh
         run: |
-          $setup = Start-Process dist/AcademicEWS-Setup-1.2-x64.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          $setup = Start-Process dist/AcademicEWS-V2-Setup-x64.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
           if ($setup.ExitCode -ne 0) { throw "Setup exited with $($setup.ExitCode)" }
-          Set-Location "$env:LOCALAPPDATA/Programs/AcademicEWS"
+          Set-Location "$env:LOCALAPPDATA/Programs/AcademicEWSV2"
           if (!(Test-Path start.py)) { throw "Launcher missing after installation" }
-          Copy-Item database/ews.db "$env:RUNNER_TEMP/ews-upgrade.db"
-          $db = "$env:RUNNER_TEMP/ews-upgrade.db".Replace('\','/')
-          $env:EWS_DATABASE_URL = "sqlite:///$db"
-          ./python/python.exe -c "import os,sqlite3; db=sqlite3.connect(os.environ['EWS_DATABASE_URL'][10:]); db.execute('ALTER TABLE students DROP COLUMN contact_phone'); db.commit(); db.close()"
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          ./python/python.exe -c "from app.main import app; from fastapi.testclient import TestClient; c=TestClient(app); c.__enter__(); r=c.get('/api/health'); r.raise_for_status(); assert 'سجل العمليات' in c.get('/app').text; import sqlite3,os; db=sqlite3.connect(os.environ['EWS_DATABASE_URL'][10:]); assert db.execute('SELECT count(*) FROM students').fetchone()[0]==3000; assert 'contact_phone' in [x[1] for x in db.execute('pragma table_info(students)')]; print('Installed package and old DB migration verified')"
+          if (!(Test-Path "$env:APPDATA/Microsoft/Windows/Start Menu/Programs/Academic Early Warning System V2.lnk")) {
+            throw "Separate V2 shortcut missing"
+          }
+          $env:LOCALAPPDATA = "$env:RUNNER_TEMP/ews-isolated-profile"
+          @'
+          import os
+          import runpy
+          import secrets
+          import sqlite3
+          from pathlib import Path
+          from unittest.mock import patch
+
+          profile = Path(os.environ["LOCALAPPDATA"])
+          old_db = profile / "AcademicEWSData" / "ews.db"
+          old_db.parent.mkdir(parents=True)
+          with sqlite3.connect(old_db) as db:
+              db.execute("CREATE TABLE original_application_marker(id INTEGER PRIMARY KEY)")
+          original_bytes = old_db.read_bytes()
+          passwords = [secrets.token_urlsafe(32) for _ in range(2)]
+          with patch("getpass.getpass", side_effect=[p for p in passwords for _ in range(2)]):
+              launcher = runpy.run_path("start.py")
+          launcher["sock"].close()
+          new_db = profile / "AcademicEWSV2Data" / "ews.db"
+          assert new_db.is_file()
+          from app.main import app
+          from fastapi.testclient import TestClient
+          with TestClient(app) as client:
+              client.get("/api/health").raise_for_status()
+              assert "سجل العمليات" in client.get("/app").text
+              for name, password in zip(("garallah", "ali"), passwords):
+                  login = client.post("/api/auth/login", json={"identifier": name, "password": password})
+                  login.raise_for_status()
+                  assert login.json()["user"]["role"] == "admin"
+              headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+              majors = client.get("/api/students/meta/majors", headers=headers)
+              majors.raise_for_status()
+              assert sorted(row["count"] for row in majors.json() if row["registration_range"]) == [428] * 7
+          with sqlite3.connect(new_db) as db:
+              assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+              assert db.execute("SELECT COUNT(*) FROM students").fetchone()[0] == 2996
+          assert old_db.read_bytes() == original_bytes
+          print("Installed V2 and verified separate database, login, and all seven departments")
+          '@ | Set-Content -Encoding utf8 validate_install.py
+          ./python/python.exe validate_install.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
-          name: Windows-Setup-x64
-          path: dist/AcademicEWS-Setup-1.2-x64.exe
+          name: AcademicEWS-V2-Setup-x64
+          path: dist/AcademicEWS-V2-Setup-x64.exe
           if-no-files-found: error
